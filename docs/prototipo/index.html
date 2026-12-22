@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Protótipo do cardápio digital</title>
+<meta name="claude:search" content="Protótipo clicável de cardápio digital para pizzaria sofisticada, com um QR Code por mesa. Abre direto no cardápio da mesa, com comidas e bebidas; o balcão recebe e o dono cadastra produtos e gera os QR Codes. Visual minimalista em carvão e branco, com letra clássica e lista compacta. Também: menu de restaurante, comanda digital, pedido por mesa.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Mulish:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf8,#181715);--ink:light-dark(#1f1d1a,#f3f0ea);--soft:light-dark(#575249,#c2bbaf);--line:light-dark(#e3dfd7,#37342f);--card:light-dark(#fff,#211f1c);--btn:light-dark(#1f1d1a,#f3f0ea);--on:light-dark(#fff,#1f1d1a);--field:light-dark(#8f897e,#7b756b);--coal:#262421;--brass:#c9a869}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Mulish,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0;padding:0}h1,h2,h3,.serif{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.1;text-wrap:balance;font-variant-numeric:lining-nums}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:28px}h3{font-size:22px}
+button,input,select,.btn{font:inherit;color:inherit;min-height:44px;border-radius:3px}
+button,.btn{cursor:pointer;border:1px solid var(--field);background:none;padding:0 18px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.go{background:var(--btn);color:var(--on);border-color:var(--btn)}
+:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+a{color:inherit}
+.wrap{max-width:1080px;margin:auto;padding-inline:max(20px,3vw)}
+.soft{color:var(--soft)}.row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.photo{display:block;object-fit:cover;background:var(--coal)}
+.hero{background:var(--coal);color:#f7f4ee;position:relative;overflow:hidden}
+.hero .wrap{position:relative;min-height:190px;display:flex;flex-direction:column;justify-content:center;gap:12px;padding-block:28px}
+.hero h1,.hero p{max-width:58%}
+.hero img{position:absolute;right:max(-90px,calc(50vw - 600px));top:50%;width:clamp(290px,42vw,440px);transform:translateY(-50%);-webkit-mask:radial-gradient(closest-side,#000 87%,#0000 92%);mask:radial-gradient(closest-side,#000 87%,#0000 92%)}
+.mesa{font-size:22px;color:var(--brass)}
+.sec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:56px;scroll-margin-top:60px}.sec h2{grid-column:1/-1;font-size:32px;padding-top:32px}#dishes{padding-bottom:60px}
+#jump{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--line)}#jump .wrap{display:flex;gap:28px}#jump button{border:0;padding:0;min-height:52px;font-size:17px}
+.dish{display:grid;grid-template-columns:104px minmax(0,1fr);gap:18px;padding-block:24px;border-bottom:1px solid var(--line);align-content:start}
+.dish h3{font-size:26px}.dish .photo{width:104px;height:104px;border-radius:3px}.dish>div{grid-column:2}.dish button{padding-inline:16px;font-size:16px}.dish .qty button{width:44px;padding:0;font-size:22px}
+.dish .soft{font-size:16px;line-height:1.45;margin-top:4px}
+.dish .row{margin-top:14px;flex-wrap:wrap;gap:10px}.price{font-weight:700;font-size:18px;white-space:nowrap}
+.qty{display:flex;align-items:center}.qty span{min-width:36px;text-align:center;font-weight:700}.qty button{width:44px;padding:0;font-size:20px;font-weight:400}
+#bar{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding-block:12px max(12px,env(safe-area-inset-bottom))}
+#bar .go{min-height:52px;flex:none;padding-inline:24px}#total{font-size:18px}
+#sum{font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#done{text-align:center;padding-block:64px 120px;display:grid;gap:16px;justify-items:center}#done h2{font-size:40px}#done svg{width:64px}
+.staff{background:var(--coal);color:#f7f4ee}.staff .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;padding-block:10px}
+.staff nav{display:flex;gap:24px}.staff a{min-height:44px;display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:600;border-bottom:2px solid #0000}.staff [aria-current]{border-color:var(--brass)}
+.badge{color:var(--brass)}
+.page{padding-block:32px 100px}.lead{margin-bottom:24px}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+.box{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:20px}
+.order{display:flex;flex-direction:column;gap:12px}.order h2{font-size:34px}.order ul{list-style:none;font-size:18px}.order li{padding-block:8px;border-top:1px solid var(--line)}.order b{display:inline-block;min-width:34px}.order button{margin-top:auto;min-height:50px}
+#shop{grid-template-columns:minmax(0,1fr) auto;align-items:end;margin-bottom:40px}.hero h1{overflow-wrap:anywhere}
+.admin{display:grid;gap:44px;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:start}
+form{display:grid;gap:14px}label{display:grid;gap:5px;font-weight:600;font-size:15px}input,select{width:100%;padding:9px 12px;border:1px solid var(--field);background:var(--bg);font-size:16px;font-weight:400}
+.prod{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center;padding-block:10px;border-bottom:1px solid var(--line)}.prod .photo{width:56px;height:56px;border-radius:3px}.prod button{border:0;padding:0 8px;text-decoration:underline;text-underline-offset:4px}
+.tables{margin-top:48px;padding-top:32px;border-top:1px solid var(--line)}.acts{display:flex;flex-wrap:wrap;gap:10px;margin-block:18px}
+.qrs{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.qr{background:#fff;color:#1f1d1a;border:1px solid var(--line);border-radius:4px;padding:16px 14px;text-align:center;text-decoration:none;display:grid;gap:8px;font-size:13px}.qr svg{width:100%;height:auto;display:block}.qr .serif{font-size:26px}
+.back{font-size:14px;text-align:center;padding-block:0 130px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--btn);color:var(--on);padding:12px 20px;border-radius:3px;width:max-content;max-width:calc(100% - 40px)}
+@media(max-width:760px){#shop{grid-template-columns:minmax(0,1fr)}.sec,.admin{grid-template-columns:minmax(0,1fr)}.staff nav{width:100%;justify-content:space-between}.qrs{grid-template-columns:repeat(2,minmax(0,1fr))}.prod{gap:10px}.prod button{padding:0 5px}}
+</style>
+</head>
+<body>
+<section id="menu" hidden>
+<header class="hero"><div class="wrap"><img src="fotos/margherita.svg" alt=""><h1 class="house"></h1><p class="mesa serif" id="mesa"></p></div></header>
+<div id="jump"><div class="wrap"><button data-go="s-food">Comidas</button><button data-go="s-drink">Bebidas</button></div></div>
+<main class="wrap"><div id="dishes"></div>
+<div id="done" hidden><svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="#c9a869" stroke-width="1.5"><circle cx="32" cy="32" r="31"/><path d="M20 33l8 8 16-18"/></svg><h2>Pedido enviado</h2><p class="soft" id="doneT"></p><button id="more">Pedir mais</button></div></main>
+<div id="bar" hidden><div class="wrap row"><div><strong id="total"></strong><div id="sum" class="soft"></div></div><button class="go" id="send">Fazer pedido</button></div></div>
+<p class="back soft">Só no protótipo: <a href="#balcao">ver o balcão</a> ou <a href="#produtos">ver os produtos</a></p>
+</section>
+
+<section id="staff" hidden>
+<header class="staff"><div class="wrap"><a href="#mesa-1" class="serif house" style="font-size:24px"></a><nav><a href="#balcao" id="n-o">Pedidos <span class="badge" id="badge"></span></a><a href="#produtos" id="n-p">Produtos e mesas</a></nav></div></header>
+<main class="wrap page" id="orders"><div class="lead"><h1>Pedidos</h1><p class="soft">O mais antigo vem primeiro.</p></div><div id="list" class="grid"></div></main>
+<main class="wrap page" id="admin"><form id="shop" class="box"><label for="p-casa">Nome da pizzaria<input id="p-casa" required maxlength="40" autocomplete="off"></label><button class="go">Salvar nome</button></form>
+<div class="lead"><h1>Produtos</h1></div>
+<div class="admin"><form id="form" class="box"><h2 id="formT">Novo produto</h2>
+<label for="p-foto">Foto<input id="p-foto" type="file" accept="image/*"></label>
+<label for="p-nome">Nome<input id="p-nome" required maxlength="60"></label>
+<label for="p-desc">Descrição<input id="p-desc" maxlength="120"></label>
+<label for="p-tipo">Tipo<select id="p-tipo"><option value="">Comida</option><option value="1">Bebida</option></select></label>
+<label for="p-valor">Preço (R$)<input id="p-valor" required inputmode="decimal" placeholder="25,00"></label>
+<button class="go">Salvar</button><button type="button" id="cancel" hidden>Cancelar</button></form><div id="prods"></div></div>
+<div class="tables"><h2>QR Code das mesas</h2><p class="soft">Cada código abre o cardápio já com o número daquela mesa.</p><div class="acts"><button class="go" id="t-more"></button><button id="t-less"></button><button id="print">Imprimir todos</button></div><div id="qrs" class="qrs"></div></div></main>
+</section>
+<div id="toast" role="status" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const LINK='https://claude.ai/artifact/T89n9co1nQLA14fNbDDpZu';
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const clock=d=>d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const D=(id,name,desc,price,pic,drink=false)=>({id,name,desc,price,drink,photo:`fotos/${pic}.svg`});
+let view='menu',table=1,sent=false;
+let S={house:'Trattoria Exemplo',tables:5,next:20,edit:null,carts:{},products:[
+D(1,'Margherita','Molho de tomate, muçarela fresca e manjericão.',68,'margherita'),
+D(2,'Prosciutto e rúcula','Presunto cru, muçarela e rúcula.',84,'prosciutto'),
+D(3,'Quatro queijos','Muçarela, gorgonzola, parmesão e provolone.',78,'queijos'),
+D(4,'Burrata','Burrata cremosa, tomate-cereja, rúcula e azeite.',62,'burrata'),
+D(5,'Tiramisù','Café, creme de mascarpone e cacau.',36,'tiramisu'),
+D(6,'Vinho tinto','Taça de 150 ml, seleção da casa.',38,'vinho',true),
+D(7,'Água com gás','Garrafa de 300 ml, com gelo e limão.',12,'agua',true)],
+orders:[{id:1,table:3,time:clock(new Date(Date.now()-240000)),items:[[1,'Quatro queijos'],[2,'Vinho tinto']]}]};
+const pic=p=>p.photo?`<img class="photo" src="${esc(p.photo)}" alt="">`:'';
+const cart=()=>S.carts[table]??={};
+const chosen=()=>S.products.filter(p=>cart()[p.id]);
+let timer;
+const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3000)};
+const beep=()=>{try{const a=new AudioContext();[0,.18].forEach((t,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=i?1050:800;g.gain.value=.1;o.connect(g).connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+.14)})}catch{}};
+const drawQr=()=>{$('t-more').textContent='Gerar QR Code da mesa '+(S.tables+1);$('t-less').textContent='Remover mesa '+S.tables;$('t-less').hidden=S.tables<2;
+ $('qrs').innerHTML=Array.from({length:S.tables},(_,i)=>{const h='#mesa-'+(i+1);let q='';try{const r=qrcode(0,'M');r.addData(LINK+h);r.make();q=r.createSvgTag({cellSize:4,margin:0,scalable:true})}catch{}return `<a class="qr" href="${h}"><span class="serif">Mesa ${i+1}</span>${q}<span>Aponte a câmera para pedir</span></a>`}).join('')};
+const draw=()=>{
+ document.querySelectorAll('.house').forEach(e=>e.textContent=S.house);
+ const staff=view==='orders'||view==='admin';
+ $('menu').hidden=view!=='menu';$('staff').hidden=!staff;$('orders').hidden=view!=='orders';$('admin').hidden=view!=='admin';
+ $('n-o').toggleAttribute('aria-current',view==='orders');$('n-p').toggleAttribute('aria-current',view==='admin');$('badge').textContent=S.orders.length||'';
+ if(view==='menu'){
+  $('mesa').textContent='Mesa '+table;$('dishes').hidden=sent;$('done').hidden=!sent;$('doneT').textContent=`O balcão já recebeu o pedido da mesa ${table}.`;
+  const item=p=>{const n=cart()[p.id]||0,b=(q,t,l,c='')=>`<button class="${c}" data-q="${q}" data-id="${p.id}" aria-label="${l} ${esc(p.name)}">${t}</button>`;return `<article class="dish">${pic(p)}<div><h3>${esc(p.name)}</h3><p class="soft">${esc(p.desc)}</p><div class="row"><span class="price">${brl(p.price)}</span>${n?`<div class="qty">${b(-1,'−','Tirar')}<span>${n}</span>${b(1,'+','Mais')}</div>`:b(1,'Adicionar','Adicionar')}</div></div></article>`};
+  const sec=(id,h,l)=>l.length?`<section class="sec" id="${id}"><h2>${h}</h2>${l.map(item).join('')}</section>`:'',food=S.products.filter(p=>!p.drink),drink=S.products.filter(p=>p.drink);
+  $('jump').hidden=sent||!food.length||!drink.length;
+  $('dishes').innerHTML=sec('s-food','Comidas',food)+sec('s-drink','Bebidas',drink)||'<p class="page">Nenhum produto ainda.</p>';
+  const c=chosen();$('bar').hidden=sent||!c.length;$('total').textContent=brl(c.reduce((a,p)=>a+p.price*cart()[p.id],0));$('sum').textContent=c.map(p=>`${cart()[p.id]}x ${p.name}`).join(', ');
+ }
+ $('list').innerHTML=S.orders.map(o=>`<article class="box order"><div class="row"><h2>Mesa ${o.table}</h2><span class="soft">${esc(o.time)}</span></div><ul>${o.items.map(([n,t])=>`<li><b>${n}x</b>${esc(t)}</li>`).join('')}</ul><button class="go" data-ok="${o.id}">Concluir</button></article>`).join('')||'<p class="soft">Nenhum pedido agora. Os novos aparecem aqui sozinhos.</p>';
+ $('prods').innerHTML=S.products.map(p=>`<div class="prod">${pic(p)||'<span></span>'}<div><h3>${esc(p.name)}</h3><span class="soft">${brl(p.price)}</span></div><div><button data-edit="${p.id}" aria-label="Editar ${esc(p.name)}">Editar</button><button data-del="${p.id}" aria-label="Excluir ${esc(p.name)}">Excluir</button></div></div>`).join('');
+ drawQr();
+};
+const route=()=>{const h=location.hash,m=h.match(/^#mesa-(\d{1,2})$/);sent=false;
+ if(m&&+m[1]>0){view='menu';table=+m[1]}else{view={'#balcao':'orders','#produtos':'admin'}[h]||'menu';table=1}
+ draw();scrollTo(0,0)};
+const reset=()=>{S.edit=null;$('form').reset();$('formT').textContent='Novo produto';$('cancel').hidden=true};
+const editing=()=>{$('formT').textContent='Editar produto';$('cancel').hidden=false};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.go)$(d.go).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+ else if(d.q){const c=cart();c[d.id]=Math.max(0,(c[d.id]||0)+ +d.q);draw();document.querySelector(`[data-id="${d.id}"][data-q="${c[d.id]?d.q:1}"]`)?.focus({preventScroll:true})}
+ else if(d.ok){S.orders=S.orders.filter(o=>o.id!=d.ok);draw()}
+ else if(d.edit){const p=S.products.find(p=>p.id==d.edit);reset();S.edit=p.id;$('p-nome').value=p.name;$('p-desc').value=p.desc;$('p-tipo').value=p.drink?'1':'';$('p-valor').value=p.price.toFixed(2).replace('.',',');editing();$('form').scrollIntoView({block:'center'});$('p-nome').focus({preventScroll:true})}
+ else if(d.del){S.products=S.products.filter(p=>p.id!=d.del);if(S.edit==d.del)reset();draw();toast('Produto excluído.')}
+});
+$('send').onclick=()=>{S.orders.push({id:S.next++,table,time:clock(new Date()),items:chosen().map(p=>[cart()[p.id],p.name])});S.carts[table]={};sent=true;beep();draw();scrollTo(0,0)};
+$('more').onclick=()=>{sent=false;draw()};
+$('t-more').onclick=()=>{if(S.tables<99)S.tables++;drawQr()};
+$('t-less').onclick=()=>{if(S.tables>1)S.tables--;drawQr()};
+$('print').onclick=()=>toast('No sistema pronto, este botão abre a impressão.');
+$('cancel').onclick=reset;
+$('shop').onsubmit=e=>{e.preventDefault();const n=$('p-casa').value.trim();if(!n){toast('Escreva o nome da pizzaria.');return}S.house=n;$('p-casa').value=n;draw();toast('Nome salvo. Já está no cardápio.')};
+$('form').onsubmit=async e=>{e.preventDefault();
+ const v=$('p-valor').value.trim(),price=+(v.includes(',')?v.replace(/\./g,'').replace(',','.'):v),name=$('p-nome').value.trim();
+ if(!name||!(price>0)){toast('Coloque o nome e um preço válido.');return}
+ const f=$('p-foto').files[0],desc=$('p-desc').value.trim(),id=S.edit,drink=!!$('p-tipo').value;
+ const photo=f&&await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.onerror=()=>r();x.readAsDataURL(f)});
+ let p=S.products.find(p=>p.id===id);if(!p){p={id:S.next++};S.products.push(p)}
+ Object.assign(p,{name,desc,price,drink});if(photo)p.photo=photo;reset();draw();toast('Salvo. Já está no cardápio.')};
+const F=['p-nome','p-desc','p-valor','p-tipo','p-casa'],hot=window.claude?.hot;
+hot?.snapshot?.(()=>({v:3,S,f:F.map(i=>$(i).value)}));
+const start=d=>{$('p-casa').value=S.house;if(d?.v>=2){S=d.S;S.house??='Trattoria Exemplo';S.products.forEach(p=>p.drink??=p.id===6);F.forEach((id,i)=>$(id).value=d.f[i]??(id==='p-casa'?S.house:''));if(S.edit)editing()}addEventListener('hashchange',route);route()};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
