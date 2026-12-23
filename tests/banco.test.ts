@@ -202,3 +202,20 @@ test('o link online não vira mesa, não abre a loja e não some ao remover mesa
   const s = await load(ana)
   expect([s.online, s.tables.map((t: any) => t.number)]).toEqual([ana.online, [1]])
 })
+
+test('andamento: enviado, cozinha, a caminho, e desfazer volta', async () => {
+  const id = randomUUID()
+  await order(code(ana), [{ id: pizza, qty: 1 }], 6800, id)
+  const status = async () => (await call('order_status', [id]))[id]
+  expect(await status()).toBe('new')
+  await fails(() => call('store_confirm', beto.key, id), /not_found/)
+  await fails(() => call('store_confirm', code(ana), id), /no_access/)
+  await call('store_confirm', ana.key, id)
+  expect(await status()).toBe('kitchen')
+  expect((await call('store_orders', ana.key))[0].confirmed).toBe(true)
+  await call('store_done', ana.key, id, true)
+  expect(await status()).toBe('done')
+  await call('store_done', ana.key, id, false)
+  expect(await status()).toBe('kitchen')
+  expect(await call('order_status', [randomUUID()])).toEqual({})
+})

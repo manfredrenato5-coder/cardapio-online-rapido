@@ -29,6 +29,7 @@ Este sistema ainda não rodou em um Supabase real, então faça tudo, com um com
 - [ ] `https://SITE/painel/...` abre, e criar a loja `Teste` cai no cardápio.
 - [ ] Adicionar um produto **com foto**. A foto aparece.
 - [ ] Abrir **Pedidos** no computador e ler o QR Code da mesa 3 com o celular. O pedido aparece em poucos segundos como **Mesa 3**.
+- [ ] **Confirmar pedido** e depois **Levar até a mesa**: o celular mostra "foi para a cozinha" e "está indo até você".
 - [ ] **Copiar link do cardápio online**, abrir no celular e pedir. Aparece como **Online**, com nome e WhatsApp.
 - [ ] Atualizar a página da loja não dá erro 404.
 

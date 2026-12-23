@@ -4,6 +4,7 @@ import type { Api, Order } from './api'
 const clock = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 /** De onde veio o pedido: a mesa, ou o nome de quem pediu pelo link. */
 const from = (o: Order) => o.table_number ? `Mesa ${o.table_number}` : `Online · ${o.customer}`
+const send = (o: Order) => o.table_number ? 'Levar até a mesa' : 'Saiu para entrega'
 const whats = (phone: string) => `https://wa.me/${phone.length <= 11 ? '55' : ''}${phone}`
 
 export function Pedidos({ api, storeKey, orders, setOrders, refresh, sound, enableSound }: {
@@ -18,11 +19,17 @@ export function Pedidos({ api, storeKey, orders, setOrders, refresh, sound, enab
     return () => clearTimeout(t)
   }, [last])
 
+  const confirmOrder = async (o: Order) => {
+    setProblem('')
+    setOrders(list => list?.map(x => x.id === o.id ? { ...x, confirmed: true } : x))
+    try { await api.confirmOrder(storeKey, o.id) } catch { setProblem(`${from(o)}: o pedido não foi confirmado. Tente de novo.`) }
+    await refresh()
+  }
   const finish = async (o: Order) => {
     setProblem('')
     setOrders(list => list?.filter(x => x.id !== o.id))
     try { await api.setDone(storeKey, o.id, true); setLast(o) }
-    catch { setProblem(`${from(o)}: o pedido não foi concluído. Tente de novo.`) }
+    catch { setProblem(`${from(o)}: o pedido não foi finalizado. Tente de novo.`) }
     await refresh()
   }
   const undo = async (o: Order) => {
@@ -41,8 +48,10 @@ export function Pedidos({ api, storeKey, orders, setOrders, refresh, sound, enab
           <div className="row"><h2>{from(o)}</h2><time className="soft" dateTime={o.created_at}>{clock(o.created_at)}</time></div>
           {o.phone && <a className="btn" href={whats(o.phone)} target="_blank" rel="noreferrer">WhatsApp {o.phone}</a>}
           <ul>{o.items.map((i, n) => <li key={n}><b>{i.qty}x</b><span>{i.name}</span></li>)}</ul>
-          <button className="go" onClick={() => finish(o)} aria-label={`Concluir pedido: ${from(o)}`}>Concluir</button>
+          {o.confirmed
+            ? <><p className="cooking">Na cozinha</p><button key="levar" className="go" onClick={() => finish(o)} aria-label={`${send(o)}: ${from(o)}`}>{send(o)}</button></>
+            : <button key="confirmar" className="go" onClick={() => confirmOrder(o)} aria-label={`Confirmar pedido: ${from(o)}`}>Confirmar pedido</button>}
         </article>)}</div>}
-    {last && <div className="toast" role="status">{from(last)}: concluído. <button onClick={() => undo(last)}>Desfazer</button></div>}
+    {last && <div className="toast" role="status">{from(last)}: a caminho. <button onClick={() => undo(last)}>Desfazer</button></div>}
   </main>
 }

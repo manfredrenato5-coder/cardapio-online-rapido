@@ -52,11 +52,15 @@ export const demoApi: Api = {
       const lines = items.map(i => ({ qty: i.qty, p: f.s.products.find(p => p.id === i.id) }))
       if (lines.some(l => !l.p) || lines.reduce((s, l) => s + l.qty * l.p!.price_cents, 0) !== total) throw new Error('menu_changed')
       f.s.orders.push({
-        id, table_number: f.t.number, created_at: new Date().toISOString(), total_cents: total, done: false,
+        id, table_number: f.t.number, created_at: new Date().toISOString(), total_cents: total, confirmed: false, done: false,
         customer: who?.name ?? null, phone: who?.phone.replace(/\D/g, '') ?? null,
         items: lines.map(l => ({ name: l.p!.name, qty: l.qty })),
       })
     })
+  },
+  async orderStatus(ids) {
+    return Object.fromEntries(read().flatMap(s => s.orders).filter(o => ids.includes(o.id))
+      .map(o => [o.id, o.done ? 'done' : o.confirmed ? 'kitchen' : 'new']))
   },
   async listStores(panel) {
     if (panel !== 'demo') throw new Error('no_access')
@@ -86,6 +90,7 @@ export const demoApi: Api = {
   }),
   removeTable: (key, number) => edit(key, s => { s.tables = s.tables.filter(t => t.number !== number) }),
   async listOrders(key) { return find(read(), key).orders.filter(o => !o.done) },
+  confirmOrder: (key, id) => edit(key, s => { s.orders.find(o => o.id === id)!.confirmed = true }),
   setDone: (key, id, done) => edit(key, s => { s.orders.find(o => o.id === id)!.done = done }),
   watchOrders(_key, onChange, onLink) {
     listeners.add(onChange); onLink(true)

@@ -9,9 +9,11 @@ export type Store = { name: string; products: Product[]; tables: Table[]; online
 export type StoreLink = { id: string; name: string; key: string }
 export type Order = {
   id: string; table_number: number; created_at: string; total_cents: number
-  customer: string | null; phone: string | null
+  confirmed: boolean; customer: string | null; phone: string | null
   items: { name: string; qty: number }[]
 }
+/** new: enviado; kitchen: confirmado no balcão; done: a caminho. */
+export type Status = 'new' | 'kitchen' | 'done'
 /** Quem pediu pelo link online. */
 export type Customer = { name: string; phone: string }
 export type Draft = Pick<Product, 'name' | 'description' | 'price_cents' | 'is_drink'> & { id?: string }
@@ -23,6 +25,8 @@ export type Draft = Pick<Product, 'name' | 'description' | 'price_cents' | 'is_d
 export interface Api {
   getMenu(code: string): Promise<Menu | null>
   placeOrder(code: string, orderId: string, items: { id: string; qty: number }[], total: number, who?: Customer): Promise<void>
+  /** Só devolve os pedidos que existem. */
+  orderStatus(ids: string[]): Promise<Record<string, Status>>
 
   listStores(panel: string): Promise<StoreLink[]>
   /** Devolve a chave da loja nova. */
@@ -35,6 +39,7 @@ export interface Api {
   addTable(key: string): Promise<void>
   removeTable(key: string, number: number): Promise<void>
   listOrders(key: string): Promise<Order[]>
+  confirmOrder(key: string, orderId: string): Promise<void>
   setDone(key: string, orderId: string, done: boolean): Promise<void>
   /** Chama onChange a cada pedido novo ou alterado, e onLink quando a conexão cai ou volta. */
   watchOrders(key: string, onChange: () => void, onLink: (ok: boolean) => void): () => void

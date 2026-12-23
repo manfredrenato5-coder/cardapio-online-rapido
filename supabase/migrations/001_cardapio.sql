@@ -50,6 +50,8 @@ create table public.orders (
   customer text,
   phone text,
   total_cents bigint not null,
+  -- andamento: enviado, depois confirmado (cozinha), depois done (a caminho, sai do balcão)
+  confirmed boolean not null default false,
   done boolean not null default false,
   created_at timestamptz not null default now()
 );
@@ -170,6 +172,13 @@ begin
     order by i.pos;
 end $$;
 
+-- Andamento dos pedidos deste celular. O número do pedido é aleatório e só quem pediu tem.
+create function public.order_status(p_orders uuid[]) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_object_agg(id, case when done then 'done' when confirmed then 'kitchen' else 'new' end), '{}'::jsonb)
+  from public.orders where id = any (p_orders[1:20])
+$$;
+
 -- Nosso painel ------------------------------------------------------------
 
 create function public.check_panel(p_panel text) returns void
@@ -226,11 +235,19 @@ language plpgsql stable security definer set search_path = '' as $$
 declare s uuid := public.store_of(p_key);
 begin
   return coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'table_number', o.table_number,
-      'customer', o.customer, 'phone', o.phone,
+      'confirmed', o.confirmed, 'customer', o.customer, 'phone', o.phone,
       'created_at', o.created_at, 'total_cents', o.total_cents,
       'items', (select jsonb_agg(jsonb_build_object('name', i.name, 'qty', i.qty) order by i.id)
         from public.order_items i where i.order_id = o.id)) order by o.created_at, o.id)
     from public.orders o where o.store_id = s and not o.done), '[]'::jsonb);
+end $$;
+
+create function public.store_confirm(p_key text, p_order uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare s uuid := public.store_of(p_key);
+begin
+  update public.orders set confirmed = true where id = p_order and store_id = s;
+  if not found then raise exception 'not_found'; end if;
 end $$;
 
 create function public.store_done(p_key text, p_order uuid, p_done boolean) returns void
@@ -310,7 +327,7 @@ begin
   perform realtime.send('{}'::jsonb, 'pedido', 'loja-' || (select key from public.stores where id = new.store_id), false);
   return null;
 end $$;
-create trigger tell_store after insert or update of done on public.orders
+create trigger tell_store after insert or update of done, confirmed on public.orders
   for each row execute function public.tell_store();
 
 -- Fotos -----------------------------------------------------------------
@@ -330,6 +347,7 @@ create policy "foto autorizada" on storage.objects for insert to anon
 revoke all on all functions in schema public from public, anon, authenticated;
 grant execute on function
   public.get_menu(text), public.place_order(text, uuid, jsonb, bigint, text, text),
+  public.order_status(uuid[]), public.store_confirm(text, uuid),
   public.panel_stores(text), public.panel_create(text, text),
   public.store_load(text), public.store_orders(text), public.store_done(text, uuid, boolean),
   public.store_rename(text, text), public.store_add_table(text), public.store_remove_table(text, int),

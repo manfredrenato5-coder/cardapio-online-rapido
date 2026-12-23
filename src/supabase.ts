@@ -22,6 +22,7 @@ export function supabaseApi(url: string, key: string): Api {
     placeOrder: (code, id, items, total, who) => call('place_order', {
       p_code: code, p_order: id, p_items: items, p_total: total, p_name: who?.name ?? null, p_phone: who?.phone ?? null,
     }),
+    orderStatus: ids => call('order_status', { p_orders: ids }),
 
     listStores: panel => call('panel_stores', { p_panel: panel }),
     createStore: (panel, name) => call('panel_create', { p_panel: panel, p_name: name }),
@@ -47,6 +48,7 @@ export function supabaseApi(url: string, key: string): Api {
     addTable: k => call('store_add_table', { p_key: k }),
     removeTable: (k, number) => call('store_remove_table', { p_key: k, p_number: number }),
     listOrders: k => call('store_orders', { p_key: k }),
+    confirmOrder: (k, id) => call('store_confirm', { p_key: k, p_order: id }),
     setDone: (k, id, done) => call('store_done', { p_key: k, p_order: id, p_done: done }),
     watchOrders(k, onChange, onLink) {
       const channel = sb.channel(`loja-${k}`)

@@ -9,6 +9,7 @@
 - Mais espaço e letra maior no celular.
 - O dono define o nome da pizzaria, que aparece no topo do cardápio.
 - Link do cardápio online, sem mesa: o pedido chega como "Online", com nome e WhatsApp.
+- Andamento: o balcão toca em Confirmar pedido e depois em Levar até a mesa, que finaliza. O cliente vê cada passo.
 - Sem login. Sequência da venda: digitar o nome, criar a loja, montar o cardápio, gerar os QR Codes.
 
 ## Etapas

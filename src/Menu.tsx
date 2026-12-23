@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Api, Menu as MenuData, Product } from './api'
+import { Andamento, statusText, useTracking } from './Andamento'
 import { brl } from './dinheiro'
 
 type Cart = Record<string, number>
@@ -15,7 +16,8 @@ export function Menu({ api, code }: { api: Api; code: string }) {
   const [failed, setFailed] = useState(false)
   const [cart, setCart] = useState<Cart>(() => { try { return JSON.parse(sessionStorage.getItem(key) ?? '{}') } catch { return {} } })
   const [sending, setSending] = useState(false)
-  const [sent, setSent] = useState(false)
+  const [following, setFollowing] = useState(false)
+  const { list: orders, track, clearDone } = useTracking(api, code)
   const [problem, setProblem] = useState('')
   const [who, setWho] = useState({ name: '', phone: '' })
   // o mesmo número vale até o pedido ser aceito: tentar de novo não duplica
@@ -42,6 +44,7 @@ export function Menu({ api, code }: { api: Api; code: string }) {
     setProblem('')
     setCart(c => ({ ...c, [id]: Math.min(99, Math.max(0, (c[id] ?? 0) + by)) }))
   }
+  const summary = chosen.map(p => `${cart[p.id]}x ${p.name}`).join(', ')
   const send = async (e: FormEvent) => {
     e.preventDefault()
     if (sending) return
@@ -52,8 +55,9 @@ export function Menu({ api, code }: { api: Api; code: string }) {
     orderId.current ??= crypto.randomUUID()
     try {
       await api.placeOrder(code, orderId.current, chosen.map(p => ({ id: p.id, qty: cart[p.id] })), total, online ? who : undefined)
+      track(orderId.current, summary)
       orderId.current = undefined
-      setCart({}); setSent(true); scrollTo(0, 0)
+      setCart({}); setFollowing(true); scrollTo(0, 0)
     } catch (e) {
       const reason = (e as Error).message
       setProblem(messages[reason] ?? 'O pedido não foi enviado. Confira sua internet e toque de novo.')
@@ -67,13 +71,12 @@ export function Menu({ api, code }: { api: Api; code: string }) {
 
   return <>
     <header className="hero"><div className="wrap"><img src="/capa.svg" alt="" /><h1>{menu.store}</h1><p className="mesa serif">{online ? 'Pedido online' : `Mesa ${menu.table}`}</p></div></header>
-    {sent
-      ? <main className="wrap done" role="status">
-          <svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="#c9a869" strokeWidth="1.5"><circle cx="32" cy="32" r="31" /><path d="M20 33l8 8 16-18" /></svg>
-          <h2>Pedido enviado</h2><p className="soft">{online ? `${menu.store} já recebeu e vai falar com você pelo WhatsApp.` : `O balcão já recebeu o pedido da mesa ${menu.table}.`}</p>
-          <button onClick={() => { setSent(false); void load() }}>Pedir mais</button>
-        </main>
+    {following && orders.length > 0
+      ? <Andamento list={orders} online={online} more={() => { clearDone(); setFollowing(false); void load() }} />
       : <>
+          {orders.length > 0 && <button className="follow" onClick={() => { setFollowing(true); scrollTo(0, 0) }}>
+            <span role="status">{orders.length > 1 ? `${orders.length} pedidos em andamento` : statusText(orders[0].status, online)}</span><span>Ver</span>
+          </button>}
           {food.length > 0 && drinks.length > 0 && <nav className="jump" aria-label="Partes do cardápio"><div className="wrap"><a href="#comidas">Comidas</a><a href="#bebidas">Bebidas</a></div></nav>}
           <main className={online ? 'wrap menu far' : 'wrap menu'}>
             {section('comidas', 'Comidas', food)}{section('bebidas', 'Bebidas', drinks)}
@@ -86,7 +89,7 @@ export function Menu({ api, code }: { api: Api; code: string }) {
                 <label>Seu nome<input value={who.name} onChange={e => { setProblem(''); setWho({ ...who, name: e.target.value }) }} maxLength={40} autoComplete="name" /></label>
                 <label>Seu WhatsApp<input value={who.phone} onChange={e => { setProblem(''); setWho({ ...who, phone: e.target.value }) }} type="tel" maxLength={20} placeholder="11 91234-5678" autoComplete="tel" /></label>
               </div>}
-              <div className="row"><div><strong className="total">{brl(total)}</strong><div className="sum soft">{chosen.map(p => `${cart[p.id]}x ${p.name}`).join(', ')}</div></div>
+              <div className="row"><div><strong className="total">{brl(total)}</strong><div className="sum soft">{summary}</div></div>
               <button className="go" disabled={sending}>{sending ? 'Enviando…' : 'Fazer pedido'}</button></div>
             </form>}
           </div>}
