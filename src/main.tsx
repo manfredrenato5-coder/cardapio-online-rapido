@@ -7,11 +7,23 @@ import './estilo.css'
 const Loja = lazy(() => import('./Loja'))
 const Painel = lazy(() => import('./Painel'))
 
+function readRouteKey(segment: string) {
+  try {
+    const key = decodeURIComponent(segment)
+    return /^[\w-]+$/.test(key) ? key : undefined
+  } catch {
+    return undefined
+  }
+}
+
 function Page({ api }: { api: Api }) {
-  const [, kind, key] = location.pathname.match(/^\/(m|loja|painel)\/([\w-]+)/) ?? []
-  if (kind === 'm') return <Menu api={api} code={key} />
-  if (kind === 'loja') return <Loja api={api} storeKey={key} />
-  if (kind === 'painel') return <Painel api={api} panel={key} />
+  const [, kind, segment] = location.pathname.split('/')
+  const key = segment && readRouteKey(segment)
+  if (key) {
+    if (kind === 'm') return <Menu api={api} code={key} />
+    if (kind === 'loja') return <Loja api={api} storeKey={key} />
+    if (kind === 'painel') return <Painel api={api} panel={key} />
+  }
   return <main className="wrap notice"><h1>Cardápio digital</h1><p>Aponte a câmera para o QR Code da sua mesa.</p></main>
 }
 
